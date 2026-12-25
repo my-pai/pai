@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pot and corn model</title>
+<meta name="claude:search" content="A logistic regression tryout page. Enter a pot size and a number of corn kernels to see the predicted probability that the corn is at most half the pot area.">
+<style>
+:root{box-sizing:border-box;--bg:#fbf8f0;--fg:#22201b;--card:#fff;--yes:#1f7a4d;--no:#b3462b;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#181713;--fg:#eee9dc;--card:#23211c;--yes:#63cf97;--no:#f08a6d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#181713;--fg:#eee9dc;--card:#23211c;--yes:#63cf97;--no:#f08a6d}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1.5rem}
+label{display:block;margin-top:1rem}
+input{box-sizing:border-box;width:100%}
+input[type=number]{font:inherit;padding:.4rem;background:var(--card);color:var(--fg);border:1px solid #8886;border-radius:6px}
+section{background:var(--card);border-radius:12px;padding:1rem;margin-top:1.5rem}
+output{display:block;font-size:2.5rem;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Is the corn within half the pot area?</h1>
+<p>Set a pot diameter and a kernel count.</p>
+<label>Pot (16–32)<input type="number" id="pn" min="16" max="32" value="24"><input type="range" id="pr" min="16" max="32" value="24" aria-label="Pot slider"></label>
+<label>Corn (1–804)<input type="number" id="cn" min="1" max="804" value="200"><input type="range" id="cr" min="1" max="804" value="200" aria-label="Corn slider"></label>
+<section aria-live="polite">
+<div>Model probability p (label 1). Threshold 60%: predicted result is 1 (all pop) if p ≥ 60%; otherwise 0 (some burns, not all pop).</div>
+<output id="prob"></output>
+<strong id="verdict"></strong>
+<div>1 − p (label 0): <strong id="comp"></strong></div>
+<p id="areas" style="white-space:pre-line;margin-bottom:0"></p>
+<div id="rule"></div>
+</section>
+<section>
+<strong>Exact rule</strong>
+<div>Label 1 if the corn count is less than or equal to half of the pot area (Corn ≤ π × (Pot / 2)² / 2). Label 0 otherwise.</div>
+</section>
+<p><small>p = sigmoid(−0.0661 + 4.6264·pot_std − 9.7278·corn_std), where pot_std = (Pot − 25.4072) / 4.9282 and corn_std = (Corn − 264.2355) / 189.6379. Test accuracy at the 60% threshold 97.7%. Values outside the ranges are extrapolation.</small></p>
+</main>
+<script>
+const W=[-0.0661,4.6264,-9.7278], MU=[25.407212622088654,264.23553719008265], SD=[4.928206641908929,189.63793977913434];
+const $=id=>document.getElementById(id);
+function show(){
+  const p=+$("pn").value,c=+$("cn").value;
+  if(!$("pn").value||!$("cn").value){$("prob").textContent="–";for(const i of ["verdict","comp","areas","rule"])$(i).textContent="";return;}
+  const q=1/(1+Math.exp(-(W[0]+W[1]*(p-MU[0])/SD[0]+W[2]*(c-MU[1])/SD[1])));
+  const half=Math.PI*p*p/8, yes=q>=0.6, truth=c<=half;
+  $("prob").textContent=(q*100).toFixed(1)+"%";
+  $("comp").textContent=((1-q)*100).toFixed(1)+"%";
+  $("areas").textContent="Total Corns: "+c+"\nPot Width: "+p+"\nPot Area: "+(2*half).toFixed(1)+"\nHalf of the Pot Area: "+half.toFixed(1)+"\nPredicted Percentage: "+(q*100).toFixed(1)+"%";
+  $("verdict").textContent="Predicted result: "+(yes?"1 (all pop)":"0 (some burns, not all pop)");
+  $("verdict").style.color=yes?"var(--yes)":"var(--no)";
+  $("rule").textContent="Exact rule result: "+(truth?1:0)+(yes===truth?"":" · the model is wrong here");
+}
+for(const k of ["p","c"]){
+  $(k+"n").oninput=()=>{$(k+"r").value=$(k+"n").value;show()};
+  $(k+"r").oninput=()=>{$(k+"n").value=$(k+"r").value;show()};
+}
+show();
+</script>
+</body>
+</html>
